@@ -9,8 +9,9 @@ import MetricBand from "../components/MetricBand";
 import PhaseTimeline from "../components/PhaseTimeline";
 import RiskGauge from "../components/RiskGauge";
 import ActivityFeed from "../components/ActivityFeed";
-import { IconDownload, IconSparkles } from "@tabler/icons-react";
 import NewProjectModal from "../components/NewProjectModal";
+import TeamModal from "../components/TeamModal";
+import { IconDownload, IconSparkles, IconUsers } from "@tabler/icons-react";
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -25,6 +26,10 @@ export default function Dashboard() {
   const [isPhaseModalOpen, setIsPhaseModalOpen] = useState(false);
   const [selectedPhase, setSelectedPhase] = useState(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [editingPhase, setEditingPhase] = useState(null);
+  const [isTeamModalOpen, setIsTeamModalOpen] = useState(false);
+  const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
+  const isManager = currentUser.role === "MANAGER";
 
   // Fetch all initial data
   useEffect(() => {
@@ -117,12 +122,17 @@ export default function Dashboard() {
       budgetData
         .filter((b) => b.anomalyFlagged)
         .forEach((b) => {
+          const variance = Math.round(
+            ((b.actualAmount - b.estimatedAmount) / b.estimatedAmount) * 100,
+          );
+          const direction = variance >= 0 ? "over" : "under";
           feed.push({
             type: "anomaly",
             title: "Budget anomaly flagged",
-            subtitle: `${b.category} ${Math.round(((b.actualAmount - b.estimatedAmount) / b.estimatedAmount) * 100)}% over estimate`,
+            subtitle: `${b.category} ${Math.abs(variance)}% ${direction} estimate`,
             description: b.aiAnomalyExplanation,
             action: "Review anomaly",
+            onAction: () => navigate("/budget"),
             timestamp: b.entryDate,
           });
         });
@@ -138,6 +148,7 @@ export default function Dashboard() {
             description: r.aiGeneratedReport,
             action: "Read full report",
             actionIcon: "eye",
+            onAction: () => navigate("/reports"),
             timestamp: r.reportDate,
           });
         });
@@ -247,12 +258,17 @@ export default function Dashboard() {
       budgetData
         .filter((b) => b.anomalyFlagged)
         .forEach((b) => {
+          const variance = Math.round(
+            ((b.actualAmount - b.estimatedAmount) / b.estimatedAmount) * 100,
+          );
+          const direction = variance >= 0 ? "over" : "under";
           feed.push({
             type: "anomaly",
             title: "Budget anomaly flagged",
-            subtitle: `${b.category} ${Math.round(((b.actualAmount - b.estimatedAmount) / b.estimatedAmount) * 100)}% over estimate`,
+            subtitle: `${b.category} ${Math.abs(variance)}% ${direction} estimate`,
             description: b.aiAnomalyExplanation,
             action: "Review anomaly",
+            onAction: () => navigate("/budget"),
             timestamp: b.entryDate,
           });
         });
@@ -266,6 +282,7 @@ export default function Dashboard() {
             description: r.aiGeneratedReport,
             action: "Read full report",
             actionIcon: "eye",
+            onAction: () => navigate("/reports"),
             timestamp: r.reportDate,
           });
         });
@@ -301,6 +318,26 @@ export default function Dashboard() {
     setIsDrawerOpen(true);
   };
 
+  const handleEditPhase = (phase) => {
+    // ← add this whole function
+    setEditingPhase(phase);
+    setIsPhaseModalOpen(true);
+  };
+
+  const handlePhaseModalClose = () => {
+    // ← and this one
+    setIsPhaseModalOpen(false);
+    setEditingPhase(null);
+  };
+
+  const handlePhaseUpdated = () => {
+    // ← and this one
+    setIsPhaseModalOpen(false);
+    setEditingPhase(null);
+    if (selectedProject) {
+      handleProjectSelect(selectedProject);
+    }
+  };
   const handleTasksUpdated = () => {
     // Refresh dashboard when tasks change in drawer
     if (selectedProject) {
@@ -380,17 +417,28 @@ export default function Dashboard() {
                   <IconDownload size={13} stroke={1.75} />
                   Export
                 </button>
-                <button
-                  onClick={handleGenerateAiReport}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-[10px] text-xs font-medium text-white"
-                  style={{
-                    background: "linear-gradient(135deg, #5e6ad2, #4f8ef7)",
-                    boxShadow: "0 4px 16px rgba(94,106,210,0.3)",
-                  }}
-                >
-                  <IconSparkles size={13} stroke={1.75} />
-                  Generate AI report
-                </button>
+                {isManager && (
+                  <button
+                    onClick={() => setIsTeamModalOpen(true)}
+                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] text-xs text-[#8b93a8] bg-white/[0.03] border border-white/[0.07]"
+                  >
+                    <IconUsers size={13} stroke={1.75} />
+                    Team
+                  </button>
+                )}
+                {isManager && (
+                  <button
+                    onClick={handleGenerateAiReport}
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-[10px] text-xs font-medium text-white"
+                    style={{
+                      background: "linear-gradient(135deg, #5e6ad2, #4f8ef7)",
+                      boxShadow: "0 4px 16px rgba(94,106,210,0.3)",
+                    }}
+                  >
+                    <IconSparkles size={13} stroke={1.75} />
+                    Generate AI report
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -417,10 +465,13 @@ export default function Dashboard() {
                   phases={phases}
                   onManagePhases={() => setIsPhaseModalOpen(true)}
                   onPhaseClick={handlePhaseClick}
+                  onEditPhase={handleEditPhase}
+                  isManager={isManager}
                 />
                 <RiskGauge
                   prediction={riskPrediction}
                   onRerun={handleRerunRisk}
+                  isManager={isManager}
                 />
               </div>
 
@@ -436,12 +487,20 @@ export default function Dashboard() {
         onProjectCreated={handleProjectCreated}
       />
 
+      <TeamModal
+        isOpen={isTeamModalOpen}
+        onClose={() => setIsTeamModalOpen(false)}
+        project={selectedProject}
+      />
+
       <NewPhaseModal
         isOpen={isPhaseModalOpen}
-        onClose={() => setIsPhaseModalOpen(false)}
+        onClose={handlePhaseModalClose} // ← changed from inline arrow fn
         project={selectedProject}
         existingPhases={phases}
+        existingPhase={editingPhase} // ← add this
         onPhaseCreated={handlePhaseCreated}
+        onPhaseUpdated={handlePhaseUpdated} // ← add this
       />
 
       <PhaseDetailDrawer
@@ -450,6 +509,8 @@ export default function Dashboard() {
         phase={selectedPhase}
         project={selectedProject}
         onTasksUpdated={handleTasksUpdated}
+        isManager={isManager}
+        canEditTasks={isManager || currentUser.role === "CONTRACTOR"}
       />
     </div>
   );

@@ -25,6 +25,8 @@ import {
 
 export default function Budget() {
   const navigate = useNavigate();
+  const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
+  const isManager = currentUser.role === "MANAGER";
   const [projects, setProjects] = useState([]);
   const [selectedProject, setSelectedProject] = useState(null);
   const [entries, setEntries] = useState([]);
@@ -61,7 +63,6 @@ export default function Budget() {
         (a, b) => new Date(b.entryDate) - new Date(a.entryDate),
       );
       setEntries(sorted);
-      // Auto-select first anomaly if any, else first entry
       const firstAnomaly = sorted.find((e) => e.anomalyFlagged);
       setSelectedEntry(firstAnomaly || sorted[0] || null);
     } catch (err) {
@@ -93,7 +94,6 @@ export default function Budget() {
     }
   };
 
-  // Compute variance %
   const getVariance = (entry) => {
     if (!entry.estimatedAmount || entry.estimatedAmount === 0) return 0;
     return (
@@ -102,7 +102,6 @@ export default function Budget() {
     );
   };
 
-  // Category config
   const getCategoryConfig = (cat) => {
     const configs = {
       Material: { color: "#38bdf8", icon: IconPackage },
@@ -136,21 +135,18 @@ export default function Budget() {
     return "₹" + Number(amount).toLocaleString("en-IN");
   };
 
-  // Filter entries
   const filteredEntries = entries.filter((e) => {
     if (filter === "All") return true;
     if (filter === "Anomalies") return e.anomalyFlagged;
     return e.category === filter;
   });
 
-  // Aggregate stats
   const totalSpent = entries.reduce((sum, e) => sum + (e.actualAmount || 0), 0);
   const totalBudget = selectedProject?.totalBudget || 0;
   const budgetPercent =
     totalBudget > 0 ? Math.round((totalSpent / totalBudget) * 100) : 0;
   const anomalyCount = entries.filter((e) => e.anomalyFlagged).length;
 
-  // Category totals
   const categoryTotals = {
     Material: 0,
     Labour: 0,
@@ -165,7 +161,6 @@ export default function Budget() {
     }
   });
 
-  // Parse Gemini's explanation into sections
   const parseAiExplanation = (text) => {
     if (!text) return { verdict: "", causes: [] };
     const lines = text
@@ -186,7 +181,6 @@ export default function Budget() {
 
   return (
     <div className="min-h-screen bg-[#06080f] flex relative overflow-hidden">
-      {/* Ambient glows */}
       <div
         className="absolute -top-40 right-44 w-[600px] h-[500px] pointer-events-none"
         style={{
@@ -250,23 +244,24 @@ export default function Budget() {
               <IconDownload size={13} stroke={1.75} />
               Export
             </button>
-            <button
-              onClick={() => setIsModalOpen(true)}
-              disabled={!selectedProject}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] text-xs font-medium text-white disabled:opacity-50"
-              style={{
-                background: "linear-gradient(135deg, #5e6ad2, #4f8ef7)",
-                boxShadow: "0 4px 20px rgba(94,106,210,0.35)",
-              }}
-            >
-              <IconPlus size={13} stroke={2} />
-              Add entry
-            </button>
+            {isManager && (
+              <button
+                onClick={() => setIsModalOpen(true)}
+                disabled={!selectedProject}
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] text-xs font-medium text-white disabled:opacity-50"
+                style={{
+                  background: "linear-gradient(135deg, #5e6ad2, #4f8ef7)",
+                  boxShadow: "0 4px 20px rgba(94,106,210,0.35)",
+                }}
+              >
+                <IconPlus size={13} stroke={2} />
+                Add entry
+              </button>
+            )}
           </div>
         </div>
 
         <div className="px-6 pb-4">
-          {/* Overview card */}
           <div className="bg-[#0a0e1a] border border-white/[0.06] rounded-[16px] p-6 mb-3.5 relative overflow-hidden">
             <div
               className="absolute top-0 left-0 right-0 h-px"
@@ -350,7 +345,6 @@ export default function Budget() {
             </div>
           </div>
 
-          {/* Filters */}
           <div className="flex gap-2 mb-3.5">
             {["All", "Anomalies", "Material", "Labour", "Equipment"].map(
               (f) => {
@@ -398,7 +392,6 @@ export default function Budget() {
           </div>
         </div>
 
-        {/* Split view */}
         <div className="px-6 pb-6 flex-1 overflow-hidden">
           {loading ? (
             <div className="text-center py-20 text-sm text-[#3a4358]">
@@ -424,24 +417,25 @@ export default function Budget() {
                 No budget entries yet
               </div>
               <div className="text-xs text-[#3a4358] max-w-xs mb-4">
-                Add your first budget entry to enable Gemini's anomaly
+                Add your first budget entry to enable OpenAI's anomaly
                 detection.
               </div>
-              <button
-                onClick={() => setIsModalOpen(true)}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-[10px] text-xs font-medium text-white"
-                style={{
-                  background: "linear-gradient(135deg, #5e6ad2, #4f8ef7)",
-                  boxShadow: "0 4px 20px rgba(94,106,210,0.35)",
-                }}
-              >
-                <IconPlus size={13} stroke={2} />
-                Add first entry
-              </button>
+              {isManager && (
+                <button
+                  onClick={() => setIsModalOpen(true)}
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-[10px] text-xs font-medium text-white"
+                  style={{
+                    background: "linear-gradient(135deg, #5e6ad2, #4f8ef7)",
+                    boxShadow: "0 4px 20px rgba(94,106,210,0.35)",
+                  }}
+                >
+                  <IconPlus size={13} stroke={2} />
+                  Add first entry
+                </button>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-[1fr_360px] gap-3.5 h-[calc(100vh-540px)]">
-              {/* Left: Entry list */}
               <div className="bg-[#0a0e1a] border border-white/[0.05] rounded-[14px] overflow-hidden flex flex-col">
                 <div className="px-[18px] py-3.5 border-b border-white/[0.04] flex items-center justify-between">
                   <div className="flex items-center gap-1.5 text-xs font-medium text-[#8b93a8]">
@@ -543,16 +537,18 @@ export default function Budget() {
                                 Anomaly
                               </div>
                             ) : (
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleAnalyze(entry.id);
-                                }}
-                                className="flex items-center gap-1 text-[10.5px] text-[#a78bfa] bg-[#a78bfa]/8 border border-[#a78bfa]/20 px-2 py-0.5 rounded hover:bg-[#a78bfa]/12"
-                              >
-                                <IconSparkles size={9} stroke={2} />
-                                Analyze
-                              </button>
+                              isManager && (
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleAnalyze(entry.id);
+                                  }}
+                                  className="flex items-center gap-1 text-[10.5px] text-[#a78bfa] bg-[#a78bfa]/8 border border-[#a78bfa]/20 px-2 py-0.5 rounded hover:bg-[#a78bfa]/12"
+                                >
+                                  <IconSparkles size={9} stroke={2} />
+                                  Analyze
+                                </button>
+                              )
                             )}
                           </div>
                         </div>
@@ -562,7 +558,6 @@ export default function Budget() {
                 </div>
               </div>
 
-              {/* Right: AI Analysis */}
               <div className="bg-[#0a0e1a] border border-[#a78bfa]/15 rounded-[14px] overflow-hidden flex flex-col relative">
                 <div
                   className="absolute top-0 left-0 right-0 h-px"
@@ -575,10 +570,10 @@ export default function Budget() {
                 <div className="px-4 py-3.5 border-b border-white/[0.04] flex items-center justify-between">
                   <div className="flex items-center gap-1.5 text-xs font-medium text-[#c4b5fd]">
                     <IconSparkles size={13} stroke={1.75} />
-                    Gemini analysis
+                    OpenAI analysis
                   </div>
                   <span className="text-[9px] text-[#a78bfa] bg-[#a78bfa]/[0.08] border border-[#a78bfa]/[0.18] px-1.5 py-0.5 rounded font-mono">
-                    v2.0-flash
+                    GPT-4o-mini
                   </span>
                 </div>
 
@@ -745,7 +740,7 @@ export default function Budget() {
                             />
                           </div>
                           <div className="text-xs font-medium text-[#c4b5fd]">
-                            Gemini is analyzing...
+                            OpenAI is analyzing...
                           </div>
                           <div className="text-[11px] text-[#4f6480] mt-1">
                             Detecting anomalies
@@ -771,20 +766,22 @@ export default function Budget() {
                             Ready for analysis
                           </div>
                           <div className="text-[11px] text-[#4f6480] max-w-[220px] mx-auto mb-3 leading-relaxed">
-                            Let Gemini detect if this entry has anomalies.
+                            Let OpenAI detect if this entry has anomalies.
                           </div>
-                          <button
-                            onClick={() => handleAnalyze(selectedEntry.id)}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] text-xs font-medium text-white"
-                            style={{
-                              background:
-                                "linear-gradient(135deg, #8b5cf6, #a78bfa)",
-                              boxShadow: "0 4px 20px rgba(139,92,246,0.35)",
-                            }}
-                          >
-                            <IconSparkles size={12} stroke={1.75} />
-                            Analyze with Gemini
-                          </button>
+                          {isManager && (
+                            <button
+                              onClick={() => handleAnalyze(selectedEntry.id)}
+                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] text-xs font-medium text-white"
+                              style={{
+                                background:
+                                  "linear-gradient(135deg, #8b5cf6, #a78bfa)",
+                                boxShadow: "0 4px 20px rgba(139,92,246,0.35)",
+                              }}
+                            >
+                              <IconSparkles size={12} stroke={1.75} />
+                              Analyze with OpenAI
+                            </button>
+                          )}
                         </div>
                       )}
                     </>
@@ -799,15 +796,17 @@ export default function Budget() {
                         className="text-[#a78bfa]"
                         stroke={1.75}
                       />
-                      Powered by Gemini
+                      Powered by OpenAI
                     </div>
-                    <button
-                      onClick={() => handleAnalyze(selectedEntry.id)}
-                      className="flex items-center gap-1 text-[10.5px] text-[#6b7590] bg-white/[0.03] border border-white/[0.06] px-2 py-1 rounded-md"
-                    >
-                      <IconRefresh size={11} stroke={1.75} />
-                      Re-analyze
-                    </button>
+                    {isManager && (
+                      <button
+                        onClick={() => handleAnalyze(selectedEntry.id)}
+                        className="flex items-center gap-1 text-[10.5px] text-[#6b7590] bg-white/[0.03] border border-white/[0.06] px-2 py-1 rounded-md"
+                      >
+                        <IconRefresh size={11} stroke={1.75} />
+                        Re-analyze
+                      </button>
+                    )}
                   </div>
                 )}
               </div>

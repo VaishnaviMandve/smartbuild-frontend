@@ -24,7 +24,10 @@ import {
 } from "@tabler/icons-react";
 
 export default function DailyReports() {
-  const navigate = useNavigate();
+   const navigate = useNavigate();
+  const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
+  const isManager = currentUser.role === "MANAGER";
+  const canSubmitReports = isManager || currentUser.role === "CONTRACTOR";
   const [projects, setProjects] = useState([]);
   const [selectedProject, setSelectedProject] = useState(null);
   const [reports, setReports] = useState([]);
@@ -32,6 +35,7 @@ export default function DailyReports() {
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isFullViewOpen, setIsFullViewOpen] = useState(false);
 
   useEffect(() => {
     fetchProjects();
@@ -124,7 +128,7 @@ export default function DailyReports() {
   const aiReportCount = reports.filter((r) => r.aiGeneratedReport).length;
   const rawReportCount = reports.length - aiReportCount;
 
-  // Parse Gemini's markdown-ish response into sections
+  // Parse OpenAI's markdown-ish response into sections
   const parseAiReport = (text) => {
     if (!text) return [];
     const sections = [];
@@ -206,7 +210,7 @@ export default function DailyReports() {
                   }}
                 />
                 <span className="text-[10.5px] text-[#c4b5fd] font-medium">
-                  Powered by Gemini 2.0 Flash
+                  Powered by OpenAI GPT-4o-mini
                 </span>
               </div>
               <div className="text-[22px] font-medium text-[#eef1f8] tracking-tight">
@@ -226,18 +230,20 @@ export default function DailyReports() {
                 <IconDownload size={13} stroke={1.75} />
                 Export
               </button>
-              <button
-                onClick={() => setIsModalOpen(true)}
-                disabled={!selectedProject}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] text-xs font-medium text-white disabled:opacity-50"
-                style={{
-                  background: "linear-gradient(135deg, #5e6ad2, #4f8ef7)",
-                  boxShadow: "0 4px 20px rgba(94,106,210,0.35)",
-                }}
-              >
-                <IconPlus size={13} stroke={2} />
-                New report
-              </button>
+              {canSubmitReports && (
+  <button
+    onClick={() => setIsModalOpen(true)}
+    disabled={!selectedProject}
+    className="flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] text-xs font-medium text-white disabled:opacity-50"
+    style={{
+      background: "linear-gradient(135deg, #5e6ad2, #4f8ef7)",
+      boxShadow: "0 4px 20px rgba(94,106,210,0.35)",
+    }}
+  >
+    <IconPlus size={13} stroke={2} />
+    New report
+  </button>
+)}
             </div>
           </div>
 
@@ -334,20 +340,22 @@ export default function DailyReports() {
                 No reports yet
               </div>
               <div className="text-xs text-[#3a4358] max-w-xs mb-4">
-                Create your first daily site report to enable Gemini AI
+                Create your first daily site report to enable OpenAI AI
                 generation.
               </div>
-              <button
-                onClick={() => setIsModalOpen(true)}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-[10px] text-xs font-medium text-white"
-                style={{
-                  background: "linear-gradient(135deg, #5e6ad2, #4f8ef7)",
-                  boxShadow: "0 4px 20px rgba(94,106,210,0.35)",
-                }}
-              >
-                <IconPlus size={13} stroke={2} />
-                Create first report
-              </button>
+             {canSubmitReports && (
+  <button
+    onClick={() => setIsModalOpen(true)}
+    className="flex items-center gap-1.5 px-4 py-2 rounded-[10px] text-xs font-medium text-white"
+    style={{
+      background: "linear-gradient(135deg, #5e6ad2, #4f8ef7)",
+      boxShadow: "0 4px 20px rgba(94,106,210,0.35)",
+    }}
+  >
+    <IconPlus size={13} stroke={2} />
+    Create first report
+  </button>
+)}
             </div>
           ) : (
             <div className="grid grid-cols-[300px_1fr] gap-3.5 h-[calc(100vh-380px)]">
@@ -521,15 +529,38 @@ export default function DailyReports() {
                             "linear-gradient(180deg, rgba(167,139,250,0.03) 0%, transparent 60%)",
                         }}
                       >
-                        {selectedReport.aiGeneratedReport ? (
+                        {generating ? (
+                          <div className="h-full flex flex-col items-center justify-center py-8">
+                            <div
+                              className="w-14 h-14 rounded-2xl flex items-center justify-center mb-3 animate-pulse"
+                              style={{
+                                background:
+                                  "radial-gradient(circle at 30% 30%, rgba(167,139,250,0.25) 0%, rgba(94,106,210,0.15) 100%)",
+                                border: "0.5px solid rgba(167,139,250,0.3)",
+                              }}
+                            >
+                              <IconSparkles
+                                size={22}
+                                className="text-[#a78bfa]"
+                                stroke={1.5}
+                              />
+                            </div>
+                            <div className="text-xs font-medium text-[#c4b5fd] mb-1">
+                              OpenAI is analyzing...
+                            </div>
+                            <div className="text-[11px] text-[#4f6480]">
+                              Building your professional report
+                            </div>
+                          </div>
+                        ) : selectedReport.aiGeneratedReport ? (
                           <>
                             <div className="flex items-center justify-between mb-2.5">
                               <div className="text-[9.5px] font-medium tracking-widest uppercase text-[#a78bfa] flex items-center gap-1.5">
                                 <IconSparkles size={11} stroke={1.75} />
-                                Gemini formatted report
+                                OpenAI formatted report
                               </div>
                               <span className="text-[9px] text-[#a78bfa] bg-[#a78bfa]/[0.08] border border-[#a78bfa]/[0.18] px-1.5 py-0.5 rounded font-mono">
-                                v2.0-flash
+                                GPT-4o-mini
                               </span>
                             </div>
                             {parseAiReport(
@@ -550,29 +581,6 @@ export default function DailyReports() {
                               </div>
                             ))}
                           </>
-                        ) : generating ? (
-                          <div className="h-full flex flex-col items-center justify-center py-8">
-                            <div
-                              className="w-14 h-14 rounded-2xl flex items-center justify-center mb-3 animate-pulse"
-                              style={{
-                                background:
-                                  "radial-gradient(circle at 30% 30%, rgba(167,139,250,0.25) 0%, rgba(94,106,210,0.15) 100%)",
-                                border: "0.5px solid rgba(167,139,250,0.3)",
-                              }}
-                            >
-                              <IconSparkles
-                                size={22}
-                                className="text-[#a78bfa]"
-                                stroke={1.5}
-                              />
-                            </div>
-                            <div className="text-xs font-medium text-[#c4b5fd] mb-1">
-                              Gemini is analyzing...
-                            </div>
-                            <div className="text-[11px] text-[#4f6480]">
-                              Building your professional report
-                            </div>
-                          </div>
                         ) : (
                           <div className="h-full flex flex-col items-center justify-center py-8 text-center">
                             <div
@@ -593,23 +601,25 @@ export default function DailyReports() {
                               Ready for AI generation
                             </div>
                             <div className="text-[11px] text-[#4f6480] max-w-[220px] mb-4 leading-relaxed">
-                              Let Gemini transform this raw input into a
+                              Let OpenAI transform this raw input into a
                               professional formatted report.
                             </div>
-                            <button
-                              onClick={() =>
-                                handleGenerateAI(selectedReport.id)
-                              }
-                              className="flex items-center gap-1.5 px-4 py-2.5 rounded-[10px] text-xs font-medium text-white"
-                              style={{
-                                background:
-                                  "linear-gradient(135deg, #8b5cf6, #a78bfa)",
-                                boxShadow: "0 4px 20px rgba(139,92,246,0.35)",
-                              }}
-                            >
-                              <IconSparkles size={13} stroke={1.75} />
-                              Generate with Gemini
-                            </button>
+                            {isManager && (
+  <button
+    onClick={() =>
+      handleGenerateAI(selectedReport.id)
+    }
+    disabled={generating}
+    className="flex items-center gap-1 text-[10.5px] text-[#6b7590] bg-white/[0.03] border border-white/[0.06] px-2 py-1 rounded-md disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+  >
+    <IconRefresh
+      size={11}
+      stroke={1.75}
+      className={generating ? "animate-spin" : ""}
+    />
+    {generating ? "Regenerating..." : "Regenerate"}
+  </button>
+)}
                           </div>
                         )}
                       </div>
@@ -627,20 +637,30 @@ export default function DailyReports() {
                           <span>
                             Generated with{" "}
                             <span className="text-[#a5aec4]">
-                              Gemini 2.0 Flash
+                              OpenAI GPT-4o-mini
                             </span>
                           </span>
                           <span className="font-mono">~342 tokens</span>
                         </div>
                         <div className="flex gap-1.5">
+                         {isManager && (
+  <button
+    onClick={() => handleGenerateAI(selectedReport.id)}
+    disabled={generating}
+    className="flex items-center gap-1 text-[10.5px] text-[#6b7590] bg-white/[0.03] border border-white/[0.06] px-2 py-1 rounded-md disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+  >
+    <IconRefresh
+      size={11}
+      stroke={1.75}
+      className={generating ? "animate-spin" : ""}
+    />
+    {generating ? "Regenerating..." : "Regenerate"}
+  </button>
+)}
                           <button
-                            onClick={() => handleGenerateAI(selectedReport.id)}
-                            className="flex items-center gap-1 text-[10.5px] text-[#6b7590] bg-white/[0.03] border border-white/[0.06] px-2 py-1 rounded-md"
+                            onClick={() => setIsFullViewOpen(true)}
+                            className="flex items-center gap-1 text-[10.5px] text-[#a78bfa] bg-[#a78bfa]/[0.08] border border-[#a78bfa]/[0.18] px-2 py-1 rounded-md hover:bg-[#a78bfa]/[0.15] transition-colors"
                           >
-                            <IconRefresh size={11} stroke={1.75} />
-                            Regenerate
-                          </button>
-                          <button className="flex items-center gap-1 text-[10.5px] text-[#a78bfa] bg-[#a78bfa]/[0.08] border border-[#a78bfa]/[0.18] px-2 py-1 rounded-md">
                             <IconExternalLink size={11} stroke={1.75} />
                             Full view
                           </button>
@@ -654,6 +674,56 @@ export default function DailyReports() {
           )}
         </div>
       </div>
+
+      {/* Full view modal */}
+      {isFullViewOpen && selectedReport && (
+        <>
+          <div
+            className="fixed inset-0 z-[80] bg-black/75 backdrop-blur-sm"
+            onClick={() => setIsFullViewOpen(false)}
+          />
+          <div className="fixed inset-0 z-[90] flex items-center justify-center p-6 pointer-events-none">
+            <div className="relative w-full max-w-[720px] max-h-[85vh] pointer-events-auto bg-[#0a0e1a] border border-white/[0.08] rounded-[18px] overflow-hidden shadow-2xl flex flex-col">
+              <div className="px-6 py-5 border-b border-white/[0.05] flex items-start justify-between flex-shrink-0">
+                <div>
+                  <div className="text-base font-medium text-[#eef1f8] tracking-tight">
+                    {formatDate(selectedReport.reportDate)} — Full report
+                  </div>
+                  <div className="text-[11px] text-[#3a4358] mt-0.5">
+                    Submitted by {selectedReport.submittedByName} · Generated
+                    with OpenAI GPT-4o-mini
+                  </div>
+                </div>
+                <button
+                  onClick={() => setIsFullViewOpen(false)}
+                  className="w-[30px] h-[30px] rounded-lg bg-white/[0.03] border border-white/[0.06] flex items-center justify-center text-[#4f6480] hover:text-[#8b93a8]"
+                >
+                  <IconExternalLink size={14} stroke={1.75} />
+                </button>
+              </div>
+              <div className="p-6 overflow-y-auto">
+                {parseAiReport(selectedReport.aiGeneratedReport).map(
+                  (section, i) => (
+                    <div key={i} className="mb-4">
+                      <div className="text-[11px] font-medium text-[#c4b5fd] tracking-wider uppercase mb-2">
+                        {section.heading}
+                      </div>
+                      {section.items.map((item, j) => (
+                        <div
+                          key={j}
+                          className="text-[13px] text-[#c2c9d9] leading-relaxed mb-1.5"
+                        >
+                          {item}
+                        </div>
+                      ))}
+                    </div>
+                  ),
+                )}
+              </div>
+            </div>
+          </div>
+        </>
+      )}
 
       {/* New report modal */}
       <NewReportModal

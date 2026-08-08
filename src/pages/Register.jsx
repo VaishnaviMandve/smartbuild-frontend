@@ -439,7 +439,7 @@ export default function Register() {
         </div>
 
         <div className="text-center mt-3 text-[10.5px] text-slate-600">
-          Powered by <span className="text-[#a78bfa]">Gemini AI</span> · Built
+          Powered by <span className="text-[#a78bfa]">OpenAI AI</span> · Built
           with Spring Boot & React
         </div>
       </div>

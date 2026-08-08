@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   IconChecklist,
   IconX,
@@ -12,7 +12,9 @@ export default function NewTaskModal({
   isOpen,
   onClose,
   phase,
+  existingTask = null,
   onTaskCreated,
+  onTaskUpdated,
 }) {
   const [formData, setFormData] = useState({
     title: "",
@@ -24,6 +26,30 @@ export default function NewTaskModal({
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (isOpen) {
+      if (existingTask) {
+        setFormData({
+          title: existingTask.title || "",
+          description: existingTask.description || "",
+          deadline: existingTask.deadline || "",
+          progressPercent: existingTask.progressPercent || 0,
+          status: existingTask.status || "Pending",
+          assignedContractor: existingTask.assignedContractor || "",
+        });
+      } else {
+        setFormData({
+          title: "",
+          description: "",
+          deadline: "",
+          progressPercent: 0,
+          status: "Pending",
+          assignedContractor: "",
+        });
+      }
+    }
+  }, [isOpen, existingTask]);
 
   if (!isOpen) return null;
 
@@ -52,26 +78,35 @@ export default function NewTaskModal({
         progressPercent: parseInt(formData.progressPercent) || 0,
         phaseId: phase.id,
       };
-      const response = await api.post("/tasks", payload);
-      onTaskCreated(response.data);
+
+      if (existingTask) {
+        const response = await api.put(`/tasks/${existingTask.id}`, payload);
+        onTaskUpdated(response.data);
+      } else {
+        const response = await api.post("/tasks", payload);
+        onTaskCreated(response.data);
+      }
+
       handleReset();
       onClose();
     } catch (err) {
-      setError("Failed to create task");
+      setError(`Failed to ${existingTask ? "update" : "create"} task`);
     } finally {
       setLoading(false);
     }
   };
 
   const handleReset = () => {
-    setFormData({
-      title: "",
-      description: "",
-      deadline: "",
-      progressPercent: 0,
-      status: "Pending",
-      assignedContractor: "",
-    });
+    if (!existingTask) {
+      setFormData({
+        title: "",
+        description: "",
+        deadline: "",
+        progressPercent: 0,
+        status: "Pending",
+        assignedContractor: "",
+      });
+    }
   };
 
   const handleClose = () => {
@@ -109,7 +144,7 @@ export default function NewTaskModal({
                 </div>
                 <div>
                   <div className="text-base font-medium text-[#eef1f8] tracking-tight">
-                    Add task
+                    {existingTask ? "Edit task" : "Add task"}
                   </div>
                   <div className="text-[11.5px] text-[#3a4358] mt-0.5">
                     Under phase:{" "}
@@ -266,7 +301,13 @@ export default function NewTaskModal({
                   }}
                 >
                   <IconPlus size={14} stroke={2} />
-                  {loading ? "Adding..." : "Add task"}
+                  {loading
+                    ? existingTask
+                      ? "Saving..."
+                      : "Adding..."
+                    : existingTask
+                      ? "Save changes"
+                      : "Add task"}
                 </button>
               </div>
             </form>

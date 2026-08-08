@@ -1,9 +1,11 @@
-import { IconColumns } from "@tabler/icons-react";
+import { IconColumns, IconPencil } from "@tabler/icons-react";
 
 export default function PhaseTimeline({
   phases = [],
   onManagePhases,
   onPhaseClick,
+  onEditPhase,
+  isManager,
 }) {
   const getStatusTag = (status, progress) => {
     if (status === "Delayed" || progress < 25) {
@@ -127,6 +129,19 @@ export default function PhaseTimeline({
                 >
                   {tag.label}
                 </span>
+
+                {/* Edit icon */}
+                {isManager && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onEditPhase && onEditPhase(phase);
+                    }}
+                    className="w-7 h-7 rounded-lg bg-white/[0.03] border border-white/[0.06] flex items-center justify-center text-[#5a6478] hover:text-[#7c88f8] hover:border-[#5e6ad2]/35 transition-colors flex-shrink-0"
+                  >
+                    <IconPencil size={12} stroke={1.75} />
+                  </button>
+                )}
               </div>
             );
           })

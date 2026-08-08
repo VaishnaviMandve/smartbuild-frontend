@@ -1,23 +1,25 @@
-import { IconRadar, IconRefresh } from '@tabler/icons-react'
+import { IconRadar, IconRefresh } from "@tabler/icons-react";
 
-export default function RiskGauge({ prediction, onRerun }) {
-  const score = prediction?.delayRiskScore || 0
-  const level = prediction?.riskLevel || 'Unknown'
-  const recommendation = prediction?.aiRecommendation || 'No prediction yet. Run risk analysis to get AI recommendations.'
+export default function RiskGauge({ prediction, onRerun, isManager }) {
+  const score = prediction?.delayRiskScore || 0;
+  const level = prediction?.riskLevel || "Unknown";
+  const recommendation =
+    prediction?.aiRecommendation ||
+    "No prediction yet. Run risk analysis to get AI recommendations.";
 
   // Circle geometry
-  const radius = 54
-  const circumference = 2 * Math.PI * radius // ≈ 339
-  const offset = circumference * (1 - score) // fill from top
+  const radius = 54;
+  const circumference = 2 * Math.PI * radius; // ≈ 339
+  const offset = circumference * (1 - score); // fill from top
 
   // Color based on risk level
   const getColor = () => {
-    if (score >= 0.7) return '#fb7185' // red
-    if (score >= 0.4) return '#fbbf24' // amber
-    return '#34d399' // green
-  }
+    if (score >= 0.7) return "#fb7185"; // red
+    if (score >= 0.4) return "#fbbf24"; // amber
+    return "#34d399"; // green
+  };
 
-  const color = getColor()
+  const color = getColor();
 
   return (
     <div className="bg-[#0a0e1a] border border-white/[0.05] rounded-[14px] overflow-hidden">
@@ -27,13 +29,15 @@ export default function RiskGauge({ prediction, onRerun }) {
           <IconRadar size={14} className="text-[#5e6ad2]" stroke={1.75} />
           <span className="text-xs font-medium text-[#8b93a8]">Risk gauge</span>
         </div>
-        <button
-          onClick={onRerun}
-          className="text-[11px] text-[#5e6ad2] hover:text-[#7c88f8] cursor-pointer flex items-center gap-1"
-        >
-          <IconRefresh size={11} stroke={1.75} />
-          Re-run
-        </button>
+        {isManager && (
+          <button
+            onClick={onRerun}
+            className="text-[11px] text-[#5e6ad2] hover:text-[#7c88f8] cursor-pointer flex items-center gap-1"
+          >
+            <IconRefresh size={11} stroke={1.75} />
+            Re-run
+          </button>
+        )}
       </div>
 
       {/* Body */}
@@ -63,7 +67,7 @@ export default function RiskGauge({ prediction, onRerun }) {
                 strokeDasharray={circumference}
                 strokeDashoffset={offset}
                 transform="rotate(-90 65 65)"
-                style={{ transition: 'stroke-dashoffset 0.5s ease' }}
+                style={{ transition: "stroke-dashoffset 0.5s ease" }}
               />
             </svg>
             {/* Center content */}
@@ -74,26 +78,25 @@ export default function RiskGauge({ prediction, onRerun }) {
               >
                 {score.toFixed(1)}
               </div>
-              <div className="text-[10px] text-[#3a4358] mt-0.5">risk score</div>
+              <div className="text-[10px] text-[#3a4358] mt-0.5">
+                risk score
+              </div>
             </div>
           </div>
 
           {/* Level & description */}
           <div className="mt-3 text-center">
-            <div
-              className="text-xs font-medium"
-              style={{ color }}
-            >
+            <div className="text-xs font-medium" style={{ color }}>
               {level} delay risk
             </div>
             <div className="text-[10.5px] text-[#3a4358] mt-1 leading-relaxed max-w-[220px]">
               {recommendation.length > 120
-                ? recommendation.substring(0, 120) + '...'
+                ? recommendation.substring(0, 120) + "..."
                 : recommendation}
             </div>
           </div>
         </div>
       </div>
     </div>
-  )
+  );
 }

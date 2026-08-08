@@ -160,7 +160,7 @@ export default function Login() {
         {/* Divider */}
         <div className="mt-6 pt-6 border-t border-white/[0.05] text-center">
           <p className="text-xs text-slate-500">
-            Powered by <span className="text-[#a78bfa]">Gemini AI</span> · Built
+            Powered by <span className="text-[#a78bfa]">OpenAI AI</span> · Built
             with Spring Boot & React
           </p>
         </div>

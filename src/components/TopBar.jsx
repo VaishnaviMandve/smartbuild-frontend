@@ -1,31 +1,41 @@
-import { IconSearch, IconBell, IconPlus, IconLogout } from '@tabler/icons-react'
-import { useNavigate } from 'react-router-dom'
+import {
+  IconSearch,
+  IconBell,
+  IconPlus,
+  IconLogout,
+} from "@tabler/icons-react";
+import { useNavigate } from "react-router-dom";
 
-export default function TopBar({ projectCount = 0, alertCount = 0, onNewProject })  {
-  const navigate = useNavigate()
-  const user = JSON.parse(localStorage.getItem('user') || '{}')
+export default function TopBar({
+  projectCount = 0,
+  alertCount = 0,
+  onNewProject,
+}) {
+  const navigate = useNavigate();
+  const user = JSON.parse(localStorage.getItem("user") || "{}");
 
   const getGreeting = () => {
-    const hour = new Date().getHours()
-    if (hour < 12) return 'Good morning'
-    if (hour < 17) return 'Good afternoon'
-    return 'Good evening'
-  }
+    const hour = new Date().getHours();
+    if (hour < 12) return "Good morning";
+    if (hour < 17) return "Good afternoon";
+    return "Good evening";
+  };
 
-  const today = new Date().toLocaleDateString('en-US', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
+  const today = new Date().toLocaleDateString("en-US", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
 
   const handleLogout = () => {
-    localStorage.removeItem('token')
-    localStorage.removeItem('user')
-    navigate('/login')
-  }
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    navigate("/login");
+  };
 
-  const firstName = user.name ? user.name.split(' ')[0] : 'there'
+  const firstName = user.name ? user.name.split(" ")[0] : "there";
+  const isManager = user.role === "MANAGER";
 
   return (
     <div className="px-6 pt-5 pb-0">
@@ -52,17 +62,19 @@ export default function TopBar({ projectCount = 0, alertCount = 0, onNewProject 
             )}
           </button>
 
-          <button
-  onClick={onNewProject}
-  className="flex items-center gap-1.5 px-4 py-2 rounded-[10px] text-xs font-medium text-white"
-  style={{
-    background: 'linear-gradient(135deg, #3b7ef0, #7c4de8)',
-    boxShadow: '0 4px 16px rgba(94,106,210,0.3)',
-  }}
->
-  <IconPlus size={13} stroke={2} />
-  New project
-</button>
+          {isManager && (
+            <button
+              onClick={onNewProject}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-[10px] text-xs font-medium text-white"
+              style={{
+                background: "linear-gradient(135deg, #3b7ef0, #7c4de8)",
+                boxShadow: "0 4px 16px rgba(94,106,210,0.3)",
+              }}
+            >
+              <IconPlus size={13} stroke={2} />
+              New project
+            </button>
+          )}
 
           <button
             onClick={handleLogout}
@@ -74,5 +86,5 @@ export default function TopBar({ projectCount = 0, alertCount = 0, onNewProject 
         </div>
       </div>
     </div>
-  )
+  );
 }

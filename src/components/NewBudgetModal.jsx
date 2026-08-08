@@ -272,7 +272,7 @@ export default function NewBudgetModal({
                     AI analysis available
                   </div>
                   <div className="text-[10.5px] text-[#3a4358] mt-0.5 leading-relaxed">
-                    After saving, click "Analyze" to let Gemini flag anomalies
+                    After saving, click "Analyze" to let OpenAI flag anomalies
                     and explain variance.
                   </div>
                 </div>

@@ -118,7 +118,7 @@ export default function NewReportModal({
                   className="w-full bg-white/[0.03] border border-white/[0.08] rounded-[10px] px-3.5 py-2.5 text-sm text-[#eef1f8] placeholder-[#2d3548] outline-none focus:border-[#a78bfa] focus:ring-2 focus:ring-[#a78bfa]/20 resize-none leading-relaxed"
                 />
                 <div className="text-[10.5px] text-[#3a4358] mt-1.5">
-                  Write casually — Gemini will convert this into a professional
+                  Write casually — OpenAI will convert this into a professional
                   report.
                 </div>
               </div>
@@ -136,7 +136,7 @@ export default function NewReportModal({
                     AI generation available
                   </div>
                   <div className="text-[10.5px] text-[#3a4358] mt-0.5 leading-relaxed">
-                    After saving, click "Generate with Gemini" to transform this
+                    After saving, click "Generate with OpenAI" to transform this
                     into a professional formatted report.
                   </div>
                 </div>

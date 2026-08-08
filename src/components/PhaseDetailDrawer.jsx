@@ -12,6 +12,7 @@ import {
   IconAlertTriangle,
   IconCalendarX,
   IconDotsVertical,
+  IconPencil,
   IconSparkles,
   IconCheck,
 } from "@tabler/icons-react";
@@ -24,11 +25,14 @@ export default function PhaseDetailDrawer({
   phase,
   project,
   onTasksUpdated,
+  isManager,
+  canEditTasks,
 }) {
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(false);
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [rerunLoading, setRerunLoading] = useState(false);
+  const [editingTask, setEditingTask] = useState(null);
 
   useEffect(() => {
     if (isOpen && phase) {
@@ -51,6 +55,26 @@ export default function PhaseDetailDrawer({
   const handleTaskCreated = () => {
     fetchTasks();
     onTasksUpdated && onTasksUpdated();
+  };
+
+  const handleTaskUpdated = () => {
+    // ← add this
+    fetchTasks();
+    onTasksUpdated && onTasksUpdated();
+    setEditingTask(null);
+  };
+
+  const handleEditTask = (task) => {
+    // ← and this
+    setEditingTask(task);
+    setIsTaskModalOpen(true);
+  };
+
+  const handleTaskModalClose = () => {
+    // ← and this
+
+    setIsTaskModalOpen(false);
+    setEditingTask(null);
   };
 
   const handleToggleTask = async (task) => {
@@ -272,13 +296,18 @@ export default function PhaseDetailDrawer({
               {totalTasks}
             </span>
           </div>
-          <button
-            onClick={() => setIsTaskModalOpen(true)}
-            className="flex items-center gap-1 text-[11.5px] text-[#7c88f8] bg-[#5e6ad2]/[0.08] border border-[#5e6ad2]/20 px-2.5 py-1 rounded-lg font-medium hover:bg-[#5e6ad2]/[0.12] transition-colors"
-          >
-            <IconPlus size={12} stroke={2} />
-            Add task
-          </button>
+          {canEditTasks && (
+            <button
+              onClick={() => {
+                setEditingTask(null);
+                setIsTaskModalOpen(true);
+              }}
+              className="flex items-center gap-1 text-[11.5px] text-[#7c88f8] bg-[#5e6ad2]/[0.08] border border-[#5e6ad2]/20 px-2.5 py-1 rounded-lg font-medium hover:bg-[#5e6ad2]/[0.12] transition-colors"
+            >
+              <IconPlus size={12} stroke={2} />
+              Add task
+            </button>
+          )}
         </div>
 
         {/* Task list */}
@@ -348,9 +377,14 @@ export default function PhaseDetailDrawer({
                         </div>
                       )}
                     </div>
-                    <button className="text-[#3a4358] p-0.5">
-                      <IconDotsVertical size={14} stroke={1.75} />
-                    </button>
+                    {canEditTasks && (
+                      <button
+                        onClick={() => handleEditTask(task)}
+                        className="text-[#3a4358] hover:text-[#7c88f8] p-0.5 transition-colors"
+                      >
+                        <IconPencil size={14} stroke={1.75} />
+                      </button>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-2.5 mb-2.5">
@@ -437,27 +471,31 @@ export default function PhaseDetailDrawer({
           >
             Close
           </button>
-          <button
-            onClick={handleRerunRisk}
-            disabled={rerunLoading || tasks.length === 0}
-            className="flex-1 py-2.5 rounded-[10px] text-xs font-medium text-white flex items-center justify-center gap-1.5 disabled:opacity-60"
-            style={{
-              background: "linear-gradient(135deg, #5e6ad2, #4f8ef7)",
-              boxShadow: "0 4px 16px rgba(94,106,210,0.3)",
-            }}
-          >
-            <IconSparkles size={13} stroke={1.75} />
-            {rerunLoading ? "Analyzing..." : "Re-analyze risk"}
-          </button>
+          {isManager && (
+            <button
+              onClick={handleRerunRisk}
+              disabled={rerunLoading || tasks.length === 0}
+              className="flex-1 py-2.5 rounded-[10px] text-xs font-medium text-white flex items-center justify-center gap-1.5 disabled:opacity-60"
+              style={{
+                background: "linear-gradient(135deg, #5e6ad2, #4f8ef7)",
+                boxShadow: "0 4px 16px rgba(94,106,210,0.3)",
+              }}
+            >
+              <IconSparkles size={13} stroke={1.75} />
+              {rerunLoading ? "Analyzing..." : "Re-analyze risk"}
+            </button>
+          )}
         </div>
       </div>
 
       {/* Task modal */}
       <NewTaskModal
         isOpen={isTaskModalOpen}
-        onClose={() => setIsTaskModalOpen(false)}
+        onClose={handleTaskModalClose}
         phase={phase}
+        existingTask={editingTask}
         onTaskCreated={handleTaskCreated}
+        onTaskUpdated={handleTaskUpdated}
       />
     </>
   );
