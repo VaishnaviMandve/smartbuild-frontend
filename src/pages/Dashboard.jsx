@@ -12,6 +12,7 @@ import ActivityFeed from "../components/ActivityFeed";
 import NewProjectModal from "../components/NewProjectModal";
 import TeamModal from "../components/TeamModal";
 import { IconDownload, IconSparkles, IconUsers } from "@tabler/icons-react";
+import useProjectSocket from "../hooks/useProjectSocket";
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -30,6 +31,19 @@ export default function Dashboard() {
   const [isTeamModalOpen, setIsTeamModalOpen] = useState(false);
   const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
   const isManager = currentUser.role === "MANAGER";
+
+  useProjectSocket(selectedProject?.id, (type, data) => {
+    if (
+      type === "task-updated" ||
+      type === "task-created" ||
+      type === "phase-updated" ||
+      type === "phase-created"
+    ) {
+      if (selectedProject) {
+        handleProjectSelect(selectedProject);
+      }
+    }
+  });
 
   // Fetch all initial data
   useEffect(() => {
